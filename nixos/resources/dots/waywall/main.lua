@@ -559,7 +559,7 @@ return function(cfg, remaps)
                 "Wide = " .. cfg.wide.key .. "\n" ..
                 "Tall = " .. cfg.tall.key .. "\n" ..
                 "Launch Ninbot = " .. cfg.launch_ninbot_key .. "\n" ..
-                "Toggle Ninbot = " .. cfg.toggle_ninbot_key .. "\n" ..
+                "Toggle Ninbot = " .. cfg.toggle_ninbot_key .. "\n" 
                 ,
                 { x = 10, y = 10, color = "#FFFFFF", size = 3 })
             if debug_text1 and debug_text2 and debug_text3 and debug_text4 then

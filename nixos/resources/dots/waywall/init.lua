@@ -1,5 +1,6 @@
--- ==== WAYWALL GENERIC CONFIG (Azusa Nakano fork) — corrected for stary ====
+-- ==== WAYWALL GENERIC CONFIG ====
 local main = require("main")
+
 local remaps = require("remaps")
 
 local cfg = {
@@ -16,48 +17,70 @@ local cfg = {
     bg_col = "#000000",
     toggle_bg_picture = false,
     text_col = "#FFFFFF",
-    pie_chart_1 = "#5E3A2B",
-    pie_chart_2 = "#9E2A2B",
-    pie_chart_3 = "#CDC4B6",
+    pie_chart_1 = "#EC6E4E",
+    pie_chart_2 = "#46CE66",
+    pie_chart_3 = "#E446C4",
 
-    ninbot_anchor = { position = "topright", x = 0, y = 0 },
-    ninbot_opacity = 1,
+    ninbot_anchor = {
+        position = "topright", -- topleft, top, topright, left, right, bottomleft, bottomright
+        x = 0,
+        y = 0,               -- offset
+    },
+    ninbot_opacity = 0.8,        -- 0 to 1
+
 
     -- ==== ALTERNATIVE RESOLUTIONS ====
-    -- tall is LOAD-BEARING: pie/percent mirrors use hardcoded y=15978 / y=16163.
-    tall_res = { 384, 16384 },
-    thin_res = { 384, 1080 },
+    thin_res = { 340, 1080 },
     wide_res = { 1920, 300 },
+    tall_res = { 384, 16384 },
+
 
     -- ==== MIRRORS ====
-    e_count       = { enabled = true,  x = 803, y = 238, size = 5, colorkey = true, show_c = false },
-    thin_pie      = { enabled = true,  x = 798, y = 384, size = 4, colorkey = true },
-    tall_pie      = { enabled = true,  x = 798, y = 384, size = 4, colorkey = true },
-    thin_percent  = { enabled = true,  x = 840, y = 625, size = 6 },
-    tall_percent  = { enabled = true,  x = 840, y = 625, size = 6 },
-    percentages_match_text = false,
+    e_count = { enabled = true, x = 1340, y = 300, size = 5, colorkey = false, show_c = false },
 
-    measuring_window = { x = 16, y = 202, size = 14 },
+    thin_pie = { enabled = true, x = 1200, y = 400, size = 4, colorkey = false }, -- Turning off colorkeying also maintains the original pie chart's dimensions and shows the percentages
+    tall_pie = { enabled = true, x = 1200, y = 400, size = 4, colorkey = false }, -- Leave same as thin for seamlessness
+
+    thin_percent = { enabled = false, x = 1300, y = 850, size = 6 },
+    tall_percent = { enabled = false, x = 1300, y = 850, size = 6 }, -- Leave same as thin for seamlessness
+    percentages_match_text = false,                                  -- Enabling this makes the percentages match the text color rather than the pie colors
+
+
+    measuring_window = { x = 30, y = 340, size = 10 },
     stretched_measure = false,
 
-    -- ==== MACROS ====
-    thin = { key = "Ctrl-Shift-S", f3_safe = false, ingame_only = false },
-    wide = { key = "Ctrl-Shift-W",     f3_safe = true,  ingame_only = false },
-    tall = { key = "Ctrl-Shift-T",     f3_safe = false, ingame_only = false },
+    use_shaders = false, -- Only applies to mirrors with colorkey enabled
 
-    launch_ninbot_key = "Ctrl-Shift-N",
-    toggle_ninbot_key = "Ctrl-Shift-B",
-    launch_paceman_key = "Shift-P",
-    toggle_remaps_key  = "Insert",
+
+    -- ==== MACROS ====
+    -- resolution changes
+    thin = { key = "*-Alt-S", f3_safe = false, ingame_only = false },
+    wide = { key = "*-Alt-W", f3_safe = true, ingame_only = false },
+    tall = { key = "*-F4", f3_safe = false, ingame_only = false },
+
+    -- actions
+    --toggle_fullscreen_key = "Shift-O",
+    --launch_paceman_key = "Shift-P",
+    toggle_ninbot_key = "*-Alt-B",
+    launch_ninbot_key = "*-apostrophe",
+    --toggle_remaps_key = "Insert",
+
 
     -- ==== KEYBOARD ====
-    xkb_config = { enabled = false, layout = "mc", rules = nil, variant = "basic", options = "caps:none" },
+    xkb_config = {     -- set any setting to nil if unwanted
+        enabled = false,
+        layout = "mc", -- ~/.config/xkb/symbols/mc
+        rules = nil,   -- ~/.config/xkb/rules/...
+        variant = "basic",
+        options = "caps:none",
+    },
     remaps_text_config = { text = "chat mode", x = 100, y = 100, size = 2, color = "#000000" },
 
+
     -- ==== MISC ====
-    -- off: 12.8000006 is someone else's MC sensitivity value
-    sens_change = { enabled = false, normal = 1.0, tall = 1.0, raw_input = false },
-    enable_resize_animations = false,
+    sens_change = { enabled = true, normal = 1.0, tall = 0.1 },
+    enable_resize_animations = true,
+
 }
 
 return main(cfg, remaps)

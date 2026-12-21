@@ -24,6 +24,7 @@
     ../../home-manager/waywall.nix
     ../../home-manager/utilitys/filesetting.nix
     ../../home-manager/yazi.nix
+    # ../../home-manager/havoc.nix
   ];
 
   home.username = host;

@@ -12,8 +12,8 @@ in {
 
     # inputs.prismlauncher.packages.${stdenv.hostPlatform.system}.prismlauncher
     prismlauncher
-    inputs.awww.packages.${pkgs.stdenv.hostPlatform.system}.awww
-    
+    # inputs.awww.packages.${pkgs.stdenv.hostPlatform.system}.awww
+    awww
 
     brightnessctl # allows to control brightness
     playerctl # allows for video/audio playback control

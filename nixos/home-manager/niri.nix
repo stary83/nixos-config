@@ -2,7 +2,7 @@
 
 {
   imports = [
-    ./utilitys/swayidle.nix
+    # ./utilitys/swayidle.nix 
     ./utilitys/mako.nix
     ./utilitys/waybar.nix
     ./utilitys/authentication-agent.nix

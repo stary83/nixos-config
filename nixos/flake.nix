@@ -13,12 +13,12 @@
     };
 
     stylix = {
-      url = "github:nix-community/stylix";
+      url = "github:nix-community/stylix/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
       # inputs.home-manager.follows = "home-manager";
     };
 
-    awww.url = "git+https://codeberg.org/LGFae/awww";
+    # awww.url = "git+https://codeberg.org/LGFae/awww";
 
     nix-index-database = {
       url = "github:nix-community/nix-index-database";

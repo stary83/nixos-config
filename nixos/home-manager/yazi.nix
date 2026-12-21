@@ -14,12 +14,10 @@ in {
 
 		settings = {
 			mgr = {
+				ratio = [0 4 3];
 				show_hidden = true;
 			};
-			preview = {
-				max_width = 1000;
-				max_height = 1000;
-			};
+			
 		};
 
 		plugins = {
@@ -42,11 +40,6 @@ in {
 
 		keymap = {
 			mgr.prepend_keymap = [
-				{
-					on = "T";
-					run = "plugin toggle-pane max-preview";
-					desc = "Maximize or restore the preview pane";
-				}
 				#{
 				#	 on = ["c" "m"];
 				#	 run = "plugin chmod";

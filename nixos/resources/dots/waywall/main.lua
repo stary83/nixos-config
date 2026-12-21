@@ -1,4 +1,3 @@
--- DONT EDIT THIS IF YOU DONT KNOW WHAT YOU ARE DOING
 -- ==== WAYWALL ====
 local waywall = require("waywall")
 local helpers = require("waywall.helpers")
@@ -10,19 +9,19 @@ local tall_overlay_path = waywall_config_path .. "resources/overlay_tall.png"
 local thin_overlay_path = waywall_config_path .. "resources/overlay_thin.png"
 local wide_overlay_path = waywall_config_path .. "resources/overlay_wide.png"
 
-local pacem_path = waywall_config_path .. "resources/paceman-tracker-0.7.2.jar"
-
-local nb_path = waywall_config_path .. "resources/Ninjabrain-Bot-1.5.2.jar"
-local nb_cmd = "java"
-    .. " -Dswing.defaultlaf=javax.swing.plaf.metal.MetalLookAndFeel"
-    .. " -jar " .. nb_path
-
+--local pacem_path = waywall_config_path .. "resources/paceman-tracker-0.7.2.jar"
+--local nb_path = waywall_config_path .. "resources/Ninjabrain-Bot-1.5.2.jar"
+--local nb_cmd = "java"
+--    .. " -Dswing.defaultlaf=javax.swing.plaf.metal.MetalLookAndFeel"
+--    .. " -jar " .. nb_path
+local nb_cmd = "ninjabrain-bot"
 local overlay_path = waywall_config_path .. "resources/measuring_overlay.png"
 local stretched_overlay_path = waywall_config_path .. "resources/stretched_overlay.png"
 
 -- ==== INITS ====
 local remaps_active = true
 local rebind_text = nil
+local paceman_text = nil
 local thin_active = false
 local keybinds_text = nil
 local debug_text1 = nil
@@ -37,9 +36,6 @@ local debug_text = "Press Shift + I to show keybinds.\n\n" ..
 -- ==== CONFIG TABLE ====
 
 return function(cfg, remaps)
-    local keyboard_remaps = remaps.remapped_kb
-    local other_remaps = remaps.normal_kb
-
     local config = {
         input = {
             layout = (cfg.xkb_config.enabled and cfg.xkb_config.layout) or nil,
@@ -49,8 +45,9 @@ return function(cfg, remaps)
 
             repeat_rate = 40,
             repeat_delay = 300,
-            remaps = keyboard_remaps,
+            remaps = remaps,
             sensitivity = (cfg.sens_change.enabled and cfg.sens_change.normal) or 1.0,
+            raw_sensitivity = (cfg.sens_change.enabled and cfg.sens_change.normal) or 1.0,
             confine_pointer = false,
         },
         theme = {
@@ -65,26 +62,99 @@ return function(cfg, remaps)
             tearing = false,
         },
         window = {
-        },
+            --fullscreen_width = cfg.resolution[1],
+            --fullscreen_height = cfg.resolution[2],
+        }
     }
 
     -- ==== TOOLS ====
-    local is_pacem_running = function()
-        local handle = io.popen("ps aux | grep '[p]aceman-tracker.*\\.jar'")
-        local result = handle:read("*l")
-        handle:close()
-        return result ~= nil
-    end
+    --local is_ninb_running = function()
+    --    local handle = io.popen("ps aux | grep '[N]injabrain-Bot.*\\.jar'")
+    --    local result = handle:read("*l")
+    --    handle:close()
+    --    return result ~= nil
+    --end
+    --local is_pacem_running = function()
+    --    local handle = io.popen("ps aux | grep '[p]aceman-tracker.*\\.jar'")
+    --    local result = handle:read("*l")
+    --    handle:close()
+    --    return result ~= nil
+    --end
     local set_sens = function(sens)
-        if cfg.sens_change.raw_input then
-            waywall.exec("maccel set param sens_mult " .. sens)
+        waywall.set_sensitivity(sens)
+        waywall.set_raw_sensitivity(sens)
+    end
+    local read_file = function(name)
+        local file = io.open(waywall_config_path .. name, "r")
+        if file then
+            local data = file:read("*a")
+            file:close()
+            return data
         else
-            waywall.set_sensitivity(sens)
+            print("Error: File \"" .. name .. "\" not found.")
+            return
         end
+    end
+    local hex_to_vec = function(var, hex)
+        hex = hex:match("^%s*(.-)%s*$")
+        hex = hex:gsub("^#", "")
+        hex = hex:lower()
+
+        local hex_segs = {}
+        for pair in hex:gmatch("%x%x") do
+            table.insert(hex_segs, pair)
+        end
+        if #hex_segs == 3 then
+            table.insert(hex_segs, "ff")
+        end
+
+        local r = tonumber(hex_segs[1], 16) / 255
+        local g = tonumber(hex_segs[2], 16) / 255
+        local b = tonumber(hex_segs[3], 16) / 255
+        local a = tonumber(hex_segs[4], 16) / 255
+
+        return "const vec4 " .. var .. " = vec4(" .. r .. ", " .. g .. ", " .. b .. ", " .. a .. ");"
+    end
+
+
+    local compile_colors = function(colors)
+        local output = "precision highp float;\n\n"
+
+        for name, hex in pairs(colors) do
+            output = output .. hex_to_vec(name, hex) .. "\n\n"
+        end
+
+        return output
     end
 
     -- ==== MIRRORS ====
     -- colors
+    if cfg.use_shaders then
+        local shader_colors = {
+            text_color = cfg.text_col,
+            pie1_color = cfg.pie_chart_1,
+            pie2_color = cfg.pie_chart_2,
+            pie3_color = cfg.pie_chart_3,
+        }
+
+        local compiled_colors = compile_colors(shader_colors)
+        local general_vertex = read_file("shaders/general.vert")
+
+        config.shaders = {
+            ["text"] = {
+                vertex   = general_vertex,
+                fragment = compiled_colors .. read_file("shaders/text.frag"),
+            },
+            ["pie_chart"] = {
+                vertex   = general_vertex,
+                fragment = compiled_colors .. read_file("shaders/pie_chart.frag"),
+            },
+            ["percentages"] = {
+                vertex   = general_vertex,
+                fragment = compiled_colors .. read_file("shaders/percentages.frag"),
+            },
+        }
+    end
     local pie_colors = {
         { input = "#EC6E4E", output = cfg.pie_chart_1 },
         { input = "#46CE66", output = cfg.pie_chart_2 },
@@ -107,10 +177,11 @@ return function(cfg, remaps)
                     and { x = cfg.e_count.x, y = cfg.e_count.y, w = 49 * cfg.e_count.size, h = 18 * cfg.e_count.size }
                     or { x = cfg.e_count.x, y = cfg.e_count.y, w = 37 * cfg.e_count.size, h = 9 * cfg.e_count.size },
                 depth = 2,
-                color_key = cfg.e_count.colorkey and {
+                color_key = (cfg.e_count.colorkey and not cfg.use_shaders) and {
                     input = "#DDDDDD",
                     output = cfg.text_col,
                 } or nil,
+                shader = (cfg.e_count.colorkey and cfg.use_shaders) and "text" or nil,
             },
             cfg.thin_res[1], cfg.thin_res[2]
         )
@@ -123,10 +194,11 @@ return function(cfg, remaps)
                     and { x = cfg.e_count.x, y = cfg.e_count.y, w = 49 * cfg.e_count.size, h = 18 * cfg.e_count.size }
                     or { x = cfg.e_count.x, y = cfg.e_count.y, w = 37 * cfg.e_count.size, h = 9 * cfg.e_count.size },
                 depth = 2,
-                color_key = cfg.e_count.colorkey and {
+                color_key = (cfg.e_count.colorkey and not cfg.use_shaders) and {
                     input = "#DDDDDD",
                     output = cfg.text_col,
                 } or nil,
+                shader = (cfg.e_count.colorkey and cfg.use_shaders) and "text" or nil,
             },
             cfg.tall_res[1], cfg.tall_res[2]
         )
@@ -135,16 +207,28 @@ return function(cfg, remaps)
     -- thin mirrors
     if cfg.thin_pie.enabled then
         if cfg.thin_pie.colorkey then
-            for _, ck in ipairs(pie_colors) do
+            if cfg.use_shaders then
                 helpers.res_mirror(
                     {
                         src = { x = cfg.thin_res[1] - 340, y = cfg.thin_res[2] - 406, w = 340, h = 178 },
                         dst = { x = cfg.thin_pie.x, y = cfg.thin_pie.y, w = 420 * cfg.thin_pie.size / 4, h = 423 * cfg.thin_pie.size / 4 },
                         depth = 2,
-                        color_key = ck,
+                        shader = "pie_chart",
                     },
                     cfg.thin_res[1], cfg.thin_res[2]
                 )
+            else
+                for _, ck in ipairs(pie_colors) do
+                    helpers.res_mirror(
+                        {
+                            src = { x = cfg.thin_res[1] - 340, y = cfg.thin_res[2] - 406, w = 340, h = 178 },
+                            dst = { x = cfg.thin_pie.x, y = cfg.thin_pie.y, w = 420 * cfg.thin_pie.size / 4, h = 423 * cfg.thin_pie.size / 4 },
+                            depth = 2,
+                            color_key = ck,
+                        },
+                        cfg.thin_res[1], cfg.thin_res[2]
+                    )
+                end
             end
         else
             helpers.res_mirror(
@@ -159,32 +243,56 @@ return function(cfg, remaps)
     end
 
     if cfg.thin_percent.enabled then
-        for _, ck in ipairs(percentage_colors) do
+        if cfg.use_shaders then
             helpers.res_mirror(
                 {
                     src = { x = cfg.thin_res[1] - 93, y = cfg.thin_res[2] - 221, w = 33, h = 25 },
                     dst = { x = cfg.thin_percent.x, y = cfg.thin_percent.y, w = 33 * cfg.thin_percent.size, h = 25 * cfg.thin_percent.size },
                     depth = 3,
-                    color_key = ck,
+                    shader = cfg.percentages_match_text and "text" or "percentages",
                 },
                 cfg.thin_res[1], cfg.thin_res[2]
             )
+        else
+            for _, ck in ipairs(percentage_colors) do
+                helpers.res_mirror(
+                    {
+                        src = { x = cfg.thin_res[1] - 93, y = cfg.thin_res[2] - 221, w = 33, h = 25 },
+                        dst = { x = cfg.thin_percent.x, y = cfg.thin_percent.y, w = 33 * cfg.thin_percent.size, h = 25 * cfg.thin_percent.size },
+                        depth = 3,
+                        color_key = ck,
+                    },
+                    cfg.thin_res[1], cfg.thin_res[2]
+                )
+            end
         end
     end
 
     -- tall mirrors
     if cfg.tall_pie.enabled then
         if cfg.tall_pie.colorkey then
-            for _, ck in ipairs(pie_colors) do
+            if cfg.use_shaders then
                 helpers.res_mirror(
                     {
                         src = { x = 44, y = 15978, w = 340, h = 178 },
                         dst = { x = cfg.tall_pie.x, y = cfg.tall_pie.y, w = 420 * cfg.tall_pie.size / 4, h = 423 * cfg.tall_pie.size / 4 },
                         depth = 2,
-                        color_key = ck,
+                        shader = "pie_chart",
                     },
                     cfg.tall_res[1], cfg.tall_res[2]
                 )
+            else
+                for _, ck in ipairs(pie_colors) do
+                    helpers.res_mirror(
+                        {
+                            src = { x = 44, y = 15978, w = 340, h = 178 },
+                            dst = { x = cfg.tall_pie.x, y = cfg.tall_pie.y, w = 420 * cfg.tall_pie.size / 4, h = 423 * cfg.tall_pie.size / 4 },
+                            depth = 2,
+                            color_key = ck,
+                        },
+                        cfg.tall_res[1], cfg.tall_res[2]
+                    )
+                end
             end
         else
             helpers.res_mirror(
@@ -199,16 +307,28 @@ return function(cfg, remaps)
     end
 
     if cfg.tall_percent.enabled then
-        for _, ck in ipairs(percentage_colors) do
+        if cfg.use_shaders then
             helpers.res_mirror(
                 {
                     src = { x = 291, y = 16163, w = 33, h = 25 },
                     dst = { x = cfg.tall_percent.x, y = cfg.tall_percent.y, w = 33 * cfg.tall_percent.size, h = 25 * cfg.tall_percent.size },
                     depth = 3,
-                    color_key = ck,
+                    shader = cfg.percentages_match_text and "text" or "percentages",
                 },
                 cfg.tall_res[1], cfg.tall_res[2]
             )
+        else
+            for _, ck in ipairs(percentage_colors) do
+                helpers.res_mirror(
+                    {
+                        src = { x = 291, y = 16163, w = 33, h = 25 },
+                        dst = { x = cfg.tall_percent.x, y = cfg.tall_percent.y, w = 33 * cfg.tall_percent.size, h = 25 * cfg.tall_percent.size },
+                        depth = 3,
+                        color_key = ck,
+                    },
+                    cfg.tall_res[1], cfg.tall_res[2]
+                )
+            end
         end
     end
 
@@ -326,16 +446,22 @@ return function(cfg, remaps)
         wide = make_res(cfg.wide_res[1], cfg.wide_res[2], wide_enable, res_disable),
     }
 
-    local function resize_helper(mode, run, ingame_only)
-        local resize = function()
+    local function chat_mode_helper(body)
+        return function()
             if not remaps_active then
                 return false
             end
+            return body()
+        end
+    end
+
+    local function resize_helper(mode, run, ingame_only)
+        local resize = chat_mode_helper(function()
             if mode.f3_safe and waywall.get_key("F3") then
                 return false
             end
             return run()
-        end
+        end)
 
         if ingame_only then
             return helpers.ingame_only(resize)
@@ -351,15 +477,27 @@ return function(cfg, remaps)
         [cfg.wide.key] = resize_helper(cfg.wide, resolutions.wide, cfg.wide.ingame_only),
         [cfg.tall.key] = resize_helper(cfg.tall, resolutions.tall, cfg.tall.ingame_only),
 
+        --[cfg.toggle_fullscreen_key] = chat_mode_helper(waywall.toggle_fullscreen),
 
-        [cfg.launch_paceman_key] = function()
-            if is_pacem_running() then
-                print("Paceman Already Running")
-            else
-                waywall.exec("java -jar " .. pacem_path .. " --nogui")
-                print("Paceman Running")
-            end
-        end,
+        --[cfg.launch_paceman_key] = chat_mode_helper(function()
+        --    if paceman_text then return end
+        --    if is_pacem_running() then
+        --        print("Paceman Already Running")
+        --        paceman_text = waywall.text("Paceman Already Running",
+        --            { x = 10, y = cfg.resolution[2] - 50, color = "#FFFFFF", size = 3 })
+        --        waywall.sleep(1500)
+        --        paceman_text:close()
+        --        paceman_text = nil
+        --    else
+        --        waywall.exec("java -jar " .. pacem_path .. " --nogui")
+        --        print("Paceman Running")
+        --        paceman_text = waywall.text("Paceman Running",
+        --            { x = 10, y = cfg.resolution[2] - 50, color = "#FFFFFF", size = 3 })
+        --        waywall.sleep(1500)
+        --        paceman_text:close()
+        --        paceman_text = nil
+        --    end
+        --end),
 
         [cfg.launch_ninbot_key] = function()
             waywall.exec(nb_cmd)
@@ -369,47 +507,47 @@ return function(cfg, remaps)
 
         [cfg.toggle_ninbot_key] = helpers.toggle_floating,
 
-        [cfg.toggle_remaps_key] = function()
-            if rebind_text then
-                rebind_text:close()
-                rebind_text = nil
-            end
-            if remaps_active then
-                remaps_active = false
-                waywall.set_remaps(other_remaps)
+        --[cfg.toggle_remaps_key] = function()
+        --    if rebind_text then
+        --        rebind_text:close()
+        --        rebind_text = nil
+        --    end
+        --    if remaps_active then
+        --        remaps_active = false
+        --        waywall.set_remaps({})
+        --
+        --        if cfg.xkb_config.enabled then
+        --            waywall.set_keymap({
+        --                layout = nil,
+        --                rules = nil,
+        --                variant = nil,
+        --                options = nil,
+        --            })
+        --        end
+        --
+        --        rebind_text = waywall.text(cfg.remaps_text_config.text,
+        --            {
+        --                x = cfg.remaps_text_config.x,
+        --                y = cfg.remaps_text_config.y,
+        --                color = cfg.remaps_text_config.color,
+        --                size = cfg.remaps_text_config.size
+        --            })
+        --    else
+        --        remaps_active = true
+        --        waywall.set_remaps(remaps)
+        --
+        --        if cfg.xkb_config.enabled then
+        --            waywall.set_keymap({
+        --                layout = cfg.xkb_config.layout,
+        --                rules = cfg.xkb_config.rules,
+        --                variant = cfg.xkb_config.variant,
+        --                options = cfg.xkb_config.options
+        --            })
+        --        end
+        --    end
+        --end,
 
-                if cfg.xkb_config.enabled then
-                    waywall.set_keymap({
-                        layout = nil,
-                        rules = nil,
-                        variant = nil,
-                        options = nil,
-                    })
-                end
-
-                rebind_text = waywall.text(cfg.remaps_text_config.text,
-                    {
-                        x = cfg.remaps_text_config.x,
-                        y = cfg.remaps_text_config.y,
-                        color = cfg.remaps_text_config.color,
-                        size = cfg.remaps_text_config.size
-                    })
-            else
-                remaps_active = true
-                waywall.set_remaps(keyboard_remaps)
-
-                if cfg.xkb_config.enabled then
-                    waywall.set_keymap({
-                        layout = cfg.xkb_config.layout,
-                        rules = cfg.xkb_config.rules,
-                        variant = cfg.xkb_config.variant,
-                        options = cfg.xkb_config.options
-                    })
-                end
-            end
-        end,
-
-        ["Shift-I"] = function()
+        ["Shift-I"] = chat_mode_helper(function()
             if keybinds_text then
                 keybinds_text:close()
                 keybinds_text = nil
@@ -422,9 +560,6 @@ return function(cfg, remaps)
                 "Tall = " .. cfg.tall.key .. "\n" ..
                 "Launch Ninbot = " .. cfg.launch_ninbot_key .. "\n" ..
                 "Toggle Ninbot = " .. cfg.toggle_ninbot_key .. "\n" ..
-                "Launch paceman = " .. cfg.launch_paceman_key .. "\n" ..
-                -- "Fullscreen = " .. cfg.toggle_fullscreen_key .. "\n" ..
-                "Chat Mode = " .. cfg.toggle_remaps_key .. "\n"
                 ,
                 { x = 10, y = 10, color = "#FFFFFF", size = 3 })
             if debug_text1 and debug_text2 and debug_text3 and debug_text4 then
@@ -437,7 +572,7 @@ return function(cfg, remaps)
                 debug_text4:close()
                 debug_text4 = nil
             end
-        end
+        end),
 
     }
 

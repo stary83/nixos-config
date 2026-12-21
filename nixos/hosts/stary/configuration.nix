@@ -1,6 +1,12 @@
 { pkgs, inputs, ... }:
 {
   
+  nixpkgs.config.permittedInsecurePackages = [
+    "electron-42.11.18"
+    
+  ];
+
+    
   nixpkgs.config.allowUnfree = true;
   nixpkgs.config.allowBroken = true;
 
@@ -41,6 +47,7 @@
     # --------------------- nixpkgs overlays -------------------------
     # currently most are network related and imported into networking.nix
     # ../../nixos/packages/dwmbar.nix
+    ../../nixos/packages/uscreen.nix
     # ----------------------------------------------------------------
   ];
 

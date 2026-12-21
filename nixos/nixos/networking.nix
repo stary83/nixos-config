@@ -33,7 +33,7 @@ in {
     linux-wifi-hotspot # the cli for this provides the create_ap command
     haveged # wifi hotspot says this is needed
     openvpn
-    sstp
+    # sstp
     wireguard-tools
     libproxy
     tproxy
@@ -100,7 +100,7 @@ in {
       plugins = with pkgs; [
         networkmanager-l2tp
         networkmanager-ssh
-        networkmanager-sstp
+        # networkmanager-sstp
         networkmanager-iodine
         networkmanager-openvpn
         networkmanager-openconnect
